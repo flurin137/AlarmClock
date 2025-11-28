@@ -2,12 +2,14 @@
 #![no_main]
 #![allow(stable_features, unknown_lints, async_fn_in_trait)]
 
+mod display_driver;
+
+use crate::display_driver::Display;
 use defmt::info;
 use embassy_executor::Spawner;
-use embassy_rp::gpio::{Input, Level, Output, Pin, Pull};
+use embassy_rp::gpio::{Input, Level, Output, Pull};
 
 use embassy_rp::spi;
-use embassy_rp::spi::Spi;
 use embassy_time::Timer;
 use max7219::MAX7219;
 use {defmt_rtt as _, panic_probe as _};
@@ -24,18 +26,14 @@ async fn main(_spawner: Spawner) {
     let mut config = spi::Config::default();
     config.frequency = 10_000_000;
 
-    let asda = Output::new(peripherals.PIN_11, Level::Low);
+    let display_count = 4;
+    let data_out = Output::new(peripherals.PIN_11, Level::Low);
     let cs = Output::new(peripherals.PIN_9, Level::Low);
     let sck = Output::new(peripherals.PIN_10, Level::Low);
 
-    let mut display = MAX7219::from_pins(4, asda, cs, sck).unwrap();
+    let mut display = Display::create(display_count, data_out, cs, sck);
 
-    // make sure to wake the display up
-    display.power_on().unwrap();
-    // // write given octet of ASCII characters with dots specified by 3rd param bits
-    display.write_str(0, b"pls help", 0b00100000).unwrap();
-    // // set display intensity lower
-    display.set_intensity(0, 0x1).unwrap();
+    display.display_time();
 
     let io_future = async {
         let mut button = Input::new(button_pin, Pull::Up);
