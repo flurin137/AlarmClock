@@ -2,8 +2,10 @@
 #![no_main]
 #![allow(stable_features, unknown_lints, async_fn_in_trait)]
 
+mod buttons;
 mod display_driver;
 
+use crate::buttons::Buttons;
 use crate::display_driver::Display;
 use defmt::info;
 use embassy_executor::Spawner;
@@ -30,6 +32,13 @@ async fn main(_spawner: Spawner) {
     let data_out = Output::new(peripherals.PIN_11, Level::Low);
     let cs = Output::new(peripherals.PIN_9, Level::Low);
     let sck = Output::new(peripherals.PIN_10, Level::Low);
+
+    let buttons = Buttons::new(
+        peripherals.PIN_18,
+        peripherals.PIN_19,
+        peripherals.PIN_20,
+        peripherals.PIN_21,
+    );
 
     let mut display = Display::create(display_count, data_out, cs, sck);
 
