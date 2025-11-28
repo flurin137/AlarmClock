@@ -10,10 +10,9 @@ use crate::display_driver::Display;
 use defmt::info;
 use embassy_executor::Spawner;
 use embassy_rp::gpio::{Input, Level, Output, Pull};
-
 use embassy_rp::spi;
+use embassy_sync::pubsub::PubSubChannel;
 use embassy_time::Timer;
-use max7219::MAX7219;
 use {defmt_rtt as _, panic_probe as _};
 
 #[embassy_executor::main]
@@ -33,7 +32,7 @@ async fn main(_spawner: Spawner) {
     let cs = Output::new(peripherals.PIN_9, Level::Low);
     let sck = Output::new(peripherals.PIN_10, Level::Low);
 
-    let buttons = Buttons::new(
+    let mut buttons = Buttons::new(
         peripherals.PIN_18,
         peripherals.PIN_19,
         peripherals.PIN_20,
@@ -42,7 +41,10 @@ async fn main(_spawner: Spawner) {
 
     let mut display = Display::create(display_count, data_out, cs, sck);
 
+    let button_presses_channel = PubSubChannel::new();
+
     display.display_time();
+    buttons.init(&button_presses_channel).await;
 
     let io_future = async {
         let mut button = Input::new(button_pin, Pull::Up);
